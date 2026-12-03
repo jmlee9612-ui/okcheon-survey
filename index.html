@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F5FBF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>옥천군 정류장 사진조사</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--blue:#1F5FBF;--ink:#16202A;--sub:#5B6673;--line:#DDE2E8;--bg:#F5F6F8;--ok:#1E8E4E;--wip:#E0A100;--hold:#D23B3B;--new:#7A3FC6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+header{position:fixed;top:0;left:0;right:0;height:52px;background:var(--blue);color:#fff;display:flex;align-items:center;padding:0 12px;gap:8px;z-index:50}
+header h1{font-size:16px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.18);white-space:nowrap}
+.pill.err{background:#D23B3B}.pill.okp{background:#1E8E4E}.pill.wait{background:#E0A100;color:#000}
+main{position:fixed;top:52px;bottom:60px;left:0;right:0;overflow:auto}
+nav{position:fixed;bottom:0;left:0;right:0;height:60px;background:#fff;border-top:1px solid var(--line);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--sub);font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button b{font-size:19px;line-height:1}
+nav button.on{color:var(--blue);font-weight:700}
+.view{display:none;min-height:100%}.view.on{display:block}
+#mapv{position:absolute;inset:0}
+#map{position:absolute;inset:0}
+.mapbtns{position:absolute;right:10px;bottom:150px;display:flex;flex-direction:column;gap:8px;z-index:20}
+.fab{width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:19px}
+.mapcard{position:absolute;left:10px;right:10px;bottom:10px;background:#fff;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:12px;z-index:20}
+.mapcard .t{font-weight:700;font-size:16px}
+.mapcard .s{color:var(--sub);font-size:13px;margin-top:2px}
+.row{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:14px}
+.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:700}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.grow{flex:1}
+.btn:disabled{opacity:.45}
+.mk{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+.mk.sel{outline:3px solid #16202A}
+.me{width:18px;height:18px;border-radius:50%;background:#2B7FFF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(43,127,255,.25)}
+.mate{background:#7A3FC6;color:#fff;font-size:11px;padding:2px 6px;border-radius:8px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.wrap{padding:12px;max-width:720px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.li{display:flex;gap:10px;align-items:center}
+.li .no{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px}
+.li .body{flex:1;min-width:0}
+.li .nm{font-weight:700}
+.li .ad{color:var(--sub);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:6px;margin:3px 4px 0 0;background:#EEF1F5;color:#334}
+.tag.cand{background:#FFF2CC}.tag.conf{background:#E2F0D9}
+.dist{font-size:12px;color:var(--sub);white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 11px;font-size:14px}
+.seg button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.seg.st button.on[data-v="완료"]{background:var(--ok);border-color:var(--ok)}
+.seg.st button.on[data-v="보류"]{background:var(--hold);border-color:var(--hold)}
+.seg.st button.on[data-v="조사중"]{background:var(--wip);border-color:var(--wip);color:#000}
+h2{font-size:15px;margin:16px 0 8px}
+h3{font-size:14px;margin:12px 0 6px;color:var(--sub)}
+.note{font-size:12.5px;color:var(--sub);line-height:1.5}
+.warn{background:#FFF4E5;border:1px solid #F3C27A;border-radius:10px;padding:10px;font-size:13px;line-height:1.5}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.photos .ph{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#E8EBEF}
+.photos img{width:100%;height:100%;object-fit:cover}
+.photos .lb{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 4px}
+.photos .up{position:absolute;top:3px;right:3px;font-size:10px;background:#E0A100;color:#000;border-radius:4px;padding:1px 4px}
+.photos .del{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px}
+.shot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.shot button{border:1px dashed #9AA6B2;background:#FAFBFC;border-radius:10px;padding:10px 4px;font-size:13px}
+.shot button b{display:block;font-size:18px}
+textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:8px}
+input[type=text],input[type=url],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+label.f{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:80;display:none}
+.sheet.on{display:block}
+.sheet .pane{position:absolute;left:0;right:0;bottom:0;top:40px;background:var(--bg);border-radius:16px 16px 0 0;overflow:auto;padding-bottom:30px}
+.sheet .top{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:12px;display:flex;gap:8px;align-items:center;z-index:2;border-radius:16px 16px 0 0}
+.sheet .top .t{flex:1;font-weight:800;font-size:16px}
+.bar{height:10px;background:#E8EBEF;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+table.sum{width:100%;border-collapse:collapse;font-size:13.5px}
+table.sum td,table.sum th{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left}
+table.sum th{color:var(--sub);font-weight:600;font-size:12px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#16202A;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+.toast.on{opacity:1}
+.filter{display:flex;gap:6px;overflow:auto;padding:10px 12px 0;white-space:nowrap}
+.filter button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font-size:13px;flex:none}
+.filter button.on{background:#16202A;color:#fff;border-color:#16202A}
+.cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-44px 0 0 -22px;z-index:25;display:none;pointer-events:none}
+.cross.on{display:block}
+.cross:before{content:'';position:absolute;left:50%;bottom:0;width:4px;height:44px;margin-left:-2px;background:#D23B3B;border-radius:2px}
+.cross:after{content:'';position:absolute;left:50%;top:0;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#D23B3B;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.vno{width:54px;height:40px;border-radius:9px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;font-size:16px}
+input[type=number]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;font:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk button{min-width:88px}
+.search{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+.legend{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>옥천군 정류장 사진조사</h1>
+  <span id="syncPill" class="pill">로컬</span>
+  <span id="userPill" class="pill">조사원 미설정</span>
+</header>
+
+<main>
+  <!-- 지도 -->
+  <section id="v-map" class="view on">
+    <div id="mapv"><div id="map"></div><div class="cross" id="cross"></div>
+      <div class="mapbtns">
+        <button class="fab" id="btnMe" title="내 위치">◎</button>
+        <button class="fab" id="btnFit" title="전체 보기">▢</button>
+        <button class="fab" id="btnAdd" title="새 정류장 추가">＋</button>
+      </div>
+      <div class="mapcard" id="mapCard"></div>
+    </div>
+  </section>
+
+  <!-- 목록 -->
+  <section id="v-list" class="view">
+    <div class="filter" id="listFilter"></div>
+    <div class="wrap" id="listBox"></div>
+  </section>
+
+  <!-- 차량 -->
+  <section id="v-veh" class="view"><div class="wrap" id="vehBox"></div></section>
+
+  <!-- 진행현황 -->
+  <section id="v-prog" class="view"><div class="wrap" id="progBox"></div></section>
+
+  <!-- 설정 -->
+  <section id="v-set" class="view"><div class="wrap" id="setBox"></div></section>
+</main>
+
+<nav>
+  <button data-v="map" class="on"><b>🗺</b>지도</button>
+  <button data-v="list"><b>☰</b>목록</button>
+  <button data-v="veh"><b>🚌</b>차량</button>
+  <button data-v="prog"><b>▦</b>진행현황</button>
+  <button data-v="set"><b>⚙</b>설정</button>
+</nav>
+
+<!-- 정류장 상세 -->
+<div class="sheet" id="sheet"><div class="pane" id="pane"></div></div>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="galIn" accept="image/*" multiple hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== 기본 설정 ==================
+   아래 CONFIG에 값을 넣어 올리면 조사원은 이름만 고르면 됩니다.
+   비워 두면 앱의 [설정·내보내기] 탭에서 입력할 수 있습니다. */
+const CONFIG = {
+  naverKey: '',        // 네이버 클라우드 Maps Client ID (어제 음성 앱과 같은 키를 써도 됩니다)
+  serverUrl: 'https://script.google.com/macros/s/AKfycbxzBznKvUbsn06VipXXi8JbfnTa2UqxWVYJATRbE4DXK2qy9LfZRf9q-eLHDVk1NIar/exec',
+  projectKey: 'okcheon2026'
+};
+const GOAL_PER_DESIGN = 3;
+const CENTER = {lat:36.2965, lng:127.5745};
+const COUNTY_OFFICE = {lat:36.3064, lng:127.5714, name:'옥천군청'};
+
+/* 디자인 정의 (현장에서 새 디자인이 나오면 E, F… 로 추가됨) */
+const BASE_DESIGNS = [
+  {code:'A', name:'파란 지붕·주황 기둥·유리벽', color:'#1F6FD6', kind:'유개형'},
+  {code:'B', name:'짙은 회색 금속틀·평지붕', color:'#4A5560', kind:'유개형'},
+  {code:'C', name:'은색 틀·유리벽·상단 노선번호 띠', color:'#0FA3A3', kind:'유개형'},
+  {code:'D', name:'한옥 정자형(기와지붕·나무기둥)', color:'#9A5B2E', kind:'유개형'},
+  {code:'S', name:'표지판형(기둥+표지판)', color:'#E06A00', kind:'표지판형'},
+  {code:'BIT', name:'BIT(버스정보안내기)', color:'#7A3FC6', kind:'BIT'}
+];
+
+/* 엑셀 '디자인별 촬영목록' 17행 (읍사무소 동부로 18은 B·BIT 겸용으로 합침) */
+const STOPS = [
+ {sid:'OCB276000085',ord:1, name:'죽향리',        addr:'옥천읍 중앙로 193',      dataType:'유개형',  targets:['B'],     conf:'후보', note:'읍내 중심가. 로드뷰에서 쉘터 못 찾음', lat:36.313049,lng:127.575747},
+ {sid:'OCB276000033',ord:2, name:'옥천상고앞',    addr:'옥천읍 중앙로 139',      dataType:'표지판형',targets:['S'],     conf:'후보', note:'자료상 표지판형. 로드뷰에서 못 찾음', lat:36.308646,lng:127.574205},
+ {sid:'OCB276000035',ord:3, name:'읍사무소',      addr:'옥천읍 동부로 18',       dataType:'유개형',  targets:['B','BIT'],conf:'확인', note:'B디자인 확인. 쉘터 왼쪽 검은 기둥형 장치가 BIT인지 확인', lat:36.306064,lng:127.574628},
+ {sid:'OCB276000036',ord:4, name:'읍사무소',      addr:'옥천읍 동부로 29',       dataType:'유개형',  targets:['B'],     conf:'후보', note:'동부로 18 맞은편', lat:36.305776,lng:127.575838},
+ {sid:'OCB276000073',ord:5, name:'상정말',        addr:'옥천읍 옥천동이로 139',  dataType:'유개형',  targets:['C'],     conf:'후보', note:'로드뷰에 작은 쉘터가 멀리 보임', lat:36.302990,lng:127.589718},
+ {sid:'OCB276000174',ord:6, name:'장야주공',      addr:'옥천읍 옥천동이로 16(추정)',dataType:'유개형',targets:['C'],     conf:'확인', note:'사물주소 좌표와 약 340m 차이 → 현장에서 주소 확인', lat:36.295367,lng:127.576791},
+ {sid:'OCB276000031',ord:7, name:'동성슈퍼',      addr:'옥천읍 중앙로 77',       dataType:'유개형',  targets:['S'],     conf:'확인', note:'자료는 유개형이나 실제 표지판형(로드뷰 2026.11)', lat:36.303823,lng:127.570780},
+ {sid:'OCB276000032',ord:8, name:'동성슈퍼',      addr:'옥천읍 중앙로 78',       dataType:'유개형',  targets:['S'],     conf:'후보', note:'중앙로 77 맞은편', lat:36.303741,lng:127.570851},
+ {sid:'OCB276000020',ord:9, name:'시외버스정류장',addr:'옥천읍 삼양로 33',       dataType:'표지판형',targets:['BIT'],   conf:'후보', note:'터미널 앞. BIT 설치 여부 확인', lat:36.306915,lng:127.565569},
+ {sid:'OCB276000021',ord:10,name:'가화리',        addr:'옥천읍 옥천로 1552',     dataType:'유개형',  targets:['C'],     conf:'확인', note:'유리벽 쉘터. C와 비슷하나 지붕 색 확인', lat:36.304497,lng:127.563676},
+ {sid:'OCB276000118',ord:11,name:'대천리',        addr:'옥천읍 서부로 155',      dataType:'유개형',  targets:['D'],     conf:'확인', note:'교차로 건너편에서 확인', lat:36.284855,lng:127.562320},
+ {sid:'OCB276000119',ord:12,name:'대천리',        addr:'옥천읍 서부로 156',      dataType:'유개형',  targets:['D'],     conf:'후보', note:'서부로 155 맞은편', lat:36.284728,lng:127.562259},
+ {sid:'OCB276000044',ord:13,name:'소정리',        addr:'옥천읍 옥천로 1782',     dataType:'유개형',  targets:['D'],     conf:'후보', note:'붉은색 쉘터가 보였으나 디자인 미확인', lat:36.285722,lng:127.572629},
+ {sid:'OCB276000045',ord:14,name:'서대',          addr:'옥천읍 옥천로 1839',     dataType:'유개형',  targets:['A'],     conf:'확인', note:'멀리서 확인(같은 디자인으로 보임)', lat:36.281356,lng:127.577129},
+ {sid:'OCB276000046',ord:15,name:'군남초등학교',  addr:'옥천읍 옥천로 1880',     dataType:'유개형',  targets:['A'],     conf:'확인', note:'로드뷰 2024.09. 태양광 조명, BIT 없음', lat:36.278405,lng:127.579704},
+ {sid:'OCB276000047',ord:16,name:'군남초등학교',  addr:'옥천읍 옥천로 1879',     dataType:'유개형',  targets:['A'],     conf:'확인', note:'1880 맞은편', lat:36.278497,lng:127.579874}
+];
+const VEHICLES = [
+ {"sid": "V-5001", "no": 1, "plate": "충북74자5001", "size": "대형", "pub": "자차", "reg": "2021.05.26", "vstatus": "운행", "note": ""},
+ {"sid": "V-5002", "no": 2, "plate": "충북74자5002", "size": "대형", "pub": "공영", "reg": "2023.07.05", "vstatus": "운행", "note": ""},
+ {"sid": "V-5003", "no": 3, "plate": "충북74자5003", "size": "대형", "pub": "공영", "reg": "2021.11.17", "vstatus": "운행", "note": ""},
+ {"sid": "V-5004", "no": 4, "plate": "충북74자5004", "size": "대형", "pub": "공영", "reg": "2020.11.24", "vstatus": "운행", "note": ""},
+ {"sid": "V-5005", "no": 5, "plate": "충북74자5005", "size": "대형", "pub": "공영", "reg": "2021.06.04", "vstatus": "운행", "note": ""},
+ {"sid": "V-5006", "no": 6, "plate": "충북74자5006", "size": "대형", "pub": "공영", "reg": "2022.12.30", "vstatus": "운행", "note": ""},
+ {"sid": "V-5007", "no": 7, "plate": "충북74자5007", "size": "중형", "pub": "자차", "reg": "2022.05.27", "vstatus": "운행", "note": ""},
+ {"sid": "V-5008", "no": 8, "plate": "충북74자5008", "size": "중형", "pub": "자차", "reg": "2021.07.02", "vstatus": "운행", "note": ""},
+ {"sid": "V-5010", "no": 9, "plate": "충북74자5010", "size": "중형", "pub": "공영", "reg": "2017.06.05", "vstatus": "운행", "note": ""},
+ {"sid": "V-5011", "no": 10, "plate": "충북74자5011", "size": "중형", "pub": "공영", "reg": "2015.10.19", "vstatus": "운행", "note": ""},
+ {"sid": "V-5012", "no": 11, "plate": "충북74자5012", "size": "대형", "pub": "자차", "reg": "2019.10.29", "vstatus": "말소", "note": "2025.11.06 말소"},
+ {"sid": "V-5013", "no": 12, "plate": "충북74자5013", "size": "대형", "pub": "공영", "reg": "2023.07.17", "vstatus": "운행", "note": ""},
+ {"sid": "V-5014", "no": 13, "plate": "충북74자5014", "size": "중형", "pub": "공영", "reg": "2019.11.22", "vstatus": "운행", "note": ""},
+ {"sid": "V-5015", "no": 14, "plate": "충북74자5015", "size": "대형", "pub": "자차", "reg": "2025.07.28", "vstatus": "운행", "note": "2025 신규 · 전기 저상버스일 가능성(확인)"},
+ {"sid": "V-5016", "no": 15, "plate": "충북74자5016", "size": "중형", "pub": "공영", "reg": "2019.06.04", "vstatus": "운행", "note": ""},
+ {"sid": "V-5017", "no": 16, "plate": "충북74자5017", "size": "중형", "pub": "자차", "reg": "2018.11.15", "vstatus": "운행", "note": ""},
+ {"sid": "V-5018", "no": 17, "plate": "충북74자5018", "size": "중형", "pub": "공영", "reg": "2016.10.21", "vstatus": "운행", "note": ""},
+ {"sid": "V-5019", "no": 18, "plate": "충북74자5019", "size": "대형", "pub": "공영", "reg": "2020.09.22", "vstatus": "운행", "note": ""},
+ {"sid": "V-5020", "no": 19, "plate": "충북74자5020", "size": "대형", "pub": "공영", "reg": "2023.11.29", "vstatus": "운행", "note": ""},
+ {"sid": "V-5021", "no": 20, "plate": "충북74자5021", "size": "대형", "pub": "공영", "reg": "2020.09.25", "vstatus": "운행", "note": ""},
+ {"sid": "V-5022", "no": 21, "plate": "충북74자5022", "size": "대형", "pub": "자차", "reg": "2018.05.28", "vstatus": "운행", "note": ""},
+ {"sid": "V-5023", "no": 22, "plate": "충북74자5023", "size": "중형", "pub": "자차", "reg": "2024.04.15", "vstatus": "운행", "note": ""},
+ {"sid": "V-5024", "no": 23, "plate": "충북74자5024", "size": "대형", "pub": "자차", "reg": "2021.10.22", "vstatus": "운행", "note": ""},
+ {"sid": "V-5025", "no": 24, "plate": "충북74자5025", "size": "대형", "pub": "자차", "reg": "2023.01.17", "vstatus": "운행", "note": ""},
+ {"sid": "V-5026", "no": 25, "plate": "충북74자5026", "size": "대형", "pub": "자차", "reg": "2017.09.29", "vstatus": "운행", "note": ""},
+ {"sid": "V-5027", "no": 26, "plate": "충북74자5027", "size": "대형", "pub": "공영", "reg": "2020.09.21", "vstatus": "운행", "note": ""},
+ {"sid": "V-5028", "no": 27, "plate": "충북74자5028", "size": "대형", "pub": "자차", "reg": "2016.06.24", "vstatus": "운행", "note": ""},
+ {"sid": "V-5029", "no": 28, "plate": "충북74자5029", "size": "중형", "pub": "공영", "reg": "2019.06.10", "vstatus": "운행", "note": ""},
+ {"sid": "V-5030", "no": 29, "plate": "충북74자5030", "size": "대형", "pub": "자차", "reg": "2023.07.20", "vstatus": "운행", "note": ""},
+ {"sid": "V-5031", "no": 30, "plate": "충북74자5031", "size": "대형", "pub": "자차", "reg": "2025.07.28", "vstatus": "운행", "note": "2025 신규 · 전기 저상버스일 가능성(확인)"},
+ {"sid": "V-5032", "no": 31, "plate": "충북74자5032", "size": "대형", "pub": "자차", "reg": "2025.07.28", "vstatus": "운행", "note": "2025 신규 · 전기 저상버스일 가능성(확인)"}
+];
+const SHOTS = ['전경','측면·내부','BIT·안내','표지판·노선','기타'];
+const VSHOTS = ['외부 전면','외부 측면·번호판','내부 전경','교통약자석','안전장치','등록증·정원표시','기타'];
+const MODELS = ['현대 슈퍼에어로시티','현대 뉴 슈퍼에어로시티','현대 일렉시티(전기)','현대 일렉시티 타운(전기)','현대 그린시티','현대 카운티','현대 카운티 일렉트릭(전기)','자일대우 BS106','자일대우 BS090','자일대우 레스타','기타'];
+
+/* ================== 상태 ================== */
+const LS = {
+  get(k,d){try{const v=localStorage.getItem('okc_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('okc_'+k,JSON.stringify(v))}catch(e){toast('기기 저장공간이 부족합니다')}}
+};
+let cfg = Object.assign({naverKey:'',serverUrl:'',projectKey:'',keyParam:'ncpKeyId',user:''}, CONFIG, LS.get('cfg',{}));
+(function readShareLink(){
+  const q=new URLSearchParams(location.search).get('cfg');
+  if(!q) return;
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(q))));Object.assign(cfg,o);LS.set('cfg',cfg);history.replaceState(null,'',location.pathname)}catch(e){}
+})();
+let records = LS.get('records',{});     // sid -> record
+let extraStops = LS.get('extra',[]);    // 현장에서 추가한 정류장
+let extraDesigns = LS.get('designs',[]);
+let extraVeh = LS.get('extraVeh',[]);   // 현장에서 추가한 차량
+let pickMode = false; let vehQuery = '';// 현장에서 추가한 디자인
+let queue = LS.get('queue',[]);         // 전송 대기
+let mates = [], acts = [];
+let myPos = null, selSid = null, listFilter = '전체', sortBy = 'ord';
+let serverOk = null;
+
+const allStops = () => STOPS.concat(extraStops);
+const designs = () => BASE_DESIGNS.concat(extraDesigns);
+const dByCode = c => designs().find(d=>d.code===c);
+const rec = sid => records[sid] || {sid,status:'미조사',design:'',bit:'',photos:[],memo:'',addrFix:''};
+const stopBy = sid => allStops().find(s=>s.sid===sid);
+const allVeh = () => VEHICLES.concat(extraVeh);
+const vehBy = sid => allVeh().find(v=>v.sid===sid);
+const entity = sid => stopBy(sid) || vehBy(sid);
+const entityLabel = sid => { const v=vehBy(sid); if(v) return v.plate; const s=stopBy(sid); return s? s.name+'('+s.addr.replace('옥천읍 ','')+')' : sid; };
+const now = () => new Date().toISOString();
+const fmtT = t => { if(!t) return ''; const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2200)}
+function dist(a,b){if(!a||!b)return null;const R=6371000,r=x=>x*Math.PI/180;const dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fmtD = m => m==null?'':(m<1000?Math.round(m)+'m':(m/1000).toFixed(1)+'km');
+const statusColor = st => ({'완료':'#1E8E4E','조사중':'#E0A100','보류':'#D23B3B'}[st]||'#8A96A3');
+
+/* ================== 사진 저장 (IndexedDB) ================== */
+const IDB = {
+  db:null,
+  open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);const r=indexedDB.open('okcheon_photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
+  async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})},
+  async get(k){const db=await this.open();return new Promise((res)=>{const r=db.transaction('p').objectStore('p').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})},
+  async del(k){const db=await this.open();return new Promise((res)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').delete(k);tx.oncomplete=()=>res()})}
+};
+
+/* ================== 기록 저장·동기화 ================== */
+function saveRec(sid, patch, logText){
+  const r = Object.assign(rec(sid), patch, {sid, name:entityLabel(sid), kind:vehBy(sid)?'veh':'stop', updated:now(), by:cfg.user||''});
+  records[sid] = r; LS.set('records',records);
+  enqueue({t:'rec', sid});
+  if(logText) enqueue({t:'act', text:logText});
+  renderAll();
+}
+function enqueue(op){ if(!cfg.serverUrl) { updatePill(); return; } if(op.t==='rec' && queue.slice(flushing?1:0).some(o=>o.t==='rec'&&o.sid===op.sid)) { flushSoon(); return; } queue.push(op); LS.set('queue',queue); updatePill(); flushSoon(); }
+let flushTimer=null, flushing=false;
+function flushSoon(){clearTimeout(flushTimer);flushTimer=setTimeout(flush,600)}
+async function api(body){
+  const r = await fetch(cfg.serverUrl,{method:'POST',body:JSON.stringify(Object.assign({key:cfg.projectKey},body))});
+  const j = await r.json(); if(!j.ok) throw new Error(j.error||'server'); return j;
+}
+async function flush(){
+  if(flushing||!cfg.serverUrl||!queue.length||!navigator.onLine) return updatePill();
+  flushing=true; updatePill();
+  try{
+    while(queue.length){
+      const op=queue[0];
+      if(op.t==='rec'){ const r=records[op.sid]; if(r){ const st=entity(op.sid); await api({action:'save', rec:r, stop: st && st.extra ? st : null}); } }
+      else if(op.t==='act'){ await api({action:'act', name:cfg.user, text:op.text, t:now()}); }
+      else if(op.t==='photo'){
+        const data = await IDB.get(op.pid);
+        const r = records[op.sid]; const p = r && r.photos.find(x=>x.pid===op.pid);
+        if(data && p){
+          const j = await api({action:'photo', pid:op.pid, sid:op.sid, name:p.file, folder:folderName(op.sid), data});
+          p.url=j.url; p.thumb=j.thumb; LS.set('records',records);
+          queue.splice(1,0,{t:'rec',sid:op.sid});
+        }
+      }
+      queue.shift(); LS.set('queue',queue);
+    }
+    serverOk=true;
+  }catch(e){ serverOk=false; console.warn('sync',e); }
+  flushing=false; updatePill(); renderAll();
+}
+async function pull(){
+  if(!cfg.serverUrl) return;
+  try{
+    const r = await fetch(cfg.serverUrl+'?key='+encodeURIComponent(cfg.projectKey)+'&action=list');
+    const j = await r.json(); if(!j.ok) throw new Error(j.error);
+    (j.stops||[]).forEach(s=>{ if(s.kind==='veh'){ if(!vehBy(s.sid)) extraVeh.push(s); } else if(!stopBy(s.sid)){ extraStops.push(s); } }); LS.set('extra',extraStops); LS.set('extraVeh',extraVeh);
+    (j.designs||[]).forEach(d=>{ if(!dByCode(d.code)) extraDesigns.push(d); }); LS.set('designs',extraDesigns);
+    (j.records||[]).forEach(sr=>{
+      const lr = records[sr.sid];
+      if(!lr){ records[sr.sid]=sr; return; }
+      const pending = queue.some(o=>o.sid===sr.sid);
+      const base = (!pending && (sr.updated||'')>(lr.updated||'')) ? Object.assign({},sr) : Object.assign({},lr);
+      const del=[...new Set((lr.deletedPids||[]).concat(sr.deletedPids||[]))];
+      const map={}; (lr.photos||[]).concat(sr.photos||[]).forEach(p=>{ const o=map[p.pid]; map[p.pid]=Object.assign({},o||{},p,{url:(o&&o.url)||p.url,thumb:(o&&o.thumb)||p.thumb}); });
+      base.deletedPids=del; base.photos=Object.values(map).filter(p=>!del.includes(p.pid)).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+      records[sr.sid]=base;
+    });
+    LS.set('records',records);
+    mates = j.locs||[]; acts = j.acts||[];
+    serverOk=true;
+  }catch(e){ serverOk=false; console.warn('pull',e); }
+  updatePill(); renderAll();
+}
+function updatePill(){
+  const p=document.getElementById('syncPill');
+  if(!cfg.serverUrl){p.className='pill';p.textContent='로컬 저장';return}
+  if(queue.length){p.className='pill wait';p.textContent='전송 대기 '+queue.length;return}
+  if(serverOk===false){p.className='pill err';p.textContent='서버 연결 실패';return}
+  p.className='pill okp';p.textContent='동기화됨';
+}
+function folderName(sid){const vv=vehBy(sid); if(vv) return ('차량_'+vv.plate).replace(/[\\/:*?"<>|]/g,'');const s=stopBy(sid);const r=rec(sid);const d=r.design||(s&&s.targets[0])||'미정';return `${d}_${s?s.name:''}_${s?s.addr.replace('옥천읍 ',''):sid}`.replace(/[\\/:*?"<>|]/g,'')}
+
+/* ================== 지도 ================== */
+let M = null; // 지도 어댑터
+const markers = {}; let meMk=null; const mateMk={};
+function mkHtml(s){
+  const r=rec(s.sid); const st=r.status;
+  const d = dByCode(r.design || s.targets[0]);
+  const bg = st==='완료'? '#1E8E4E' : st==='보류' ? '#D23B3B' : (d?d.color:'#8A96A3');
+  const ring = st==='조사중' ? ';border-color:#E0A100' : (st==='미조사' && s.conf==='후보' ? ';border-style:dashed;border-color:#16202A' : '');
+  const lbl = st==='완료' ? '✓' : String(r.design||s.targets[0]||'?').replace('BIT','B·').replace('NONE','×');
+  return `<div class="mk${selSid===s.sid?' sel':''}" style="background:${bg}${ring}">${esc(lbl)}</div>`;
+}
+const NaverAdapter = {
+  init(el){ this.map=new naver.maps.Map(el,{center:new naver.maps.LatLng(CENTER.lat,CENTER.lng),zoom:14,mapDataControl:false,scaleControl:true,zoomControl:false}); },
+  marker(lat,lng,html,onClick,anchor=15){ const m=new naver.maps.Marker({position:new naver.maps.LatLng(lat,lng),map:this.map,icon:{content:html,anchor:new naver.maps.Point(anchor,anchor)}}); if(onClick) naver.maps.Event.addListener(m,'click',onClick); return {set:(h)=>m.setIcon({content:h,anchor:new naver.maps.Point(anchor,anchor)}),move:(a,b)=>m.setPosition(new naver.maps.LatLng(a,b)),remove:()=>m.setMap(null)}; },
+  pan(lat,lng,z){ this.map.panTo(new naver.maps.LatLng(lat,lng)); if(z) this.map.setZoom(z); },
+  fit(pts){ const b=new naver.maps.LatLngBounds(); pts.forEach(p=>b.extend(new naver.maps.LatLng(p.lat,p.lng))); this.map.fitBounds(b,{top:40,right:40,bottom:170,left:40}); }
+};
+const LeafletAdapter = {
+  init(el){ this.map=L.map(el,{zoomControl:false}).setView([CENTER.lat,CENTER.lng],14); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(this.map); },
+  marker(lat,lng,html,onClick,anchor=15){ const ic=h=>L.divIcon({html:h,className:'',iconSize:[anchor*2,anchor*2],iconAnchor:[anchor,anchor]}); const m=L.marker([lat,lng],{icon:ic(html)}).addTo(this.map); if(onClick) m.on('click',onClick); return {set:h=>m.setIcon(ic(h)),move:(a,b)=>m.setLatLng([a,b]),remove:()=>m.remove()}; },
+  pan(lat,lng,z){ this.map.setView([lat,lng], z||this.map.getZoom()); },
+  fit(pts){ this.map.fitBounds(pts.map(p=>[p.lat,p.lng]),{paddingTopLeft:[40,40],paddingBottomRight:[40,170]}); }
+};
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+let mapKind='';
+async function initMap(){
+  const el=document.getElementById('map');
+  if(cfg.naverKey){
+    window.navermap_authFailure = function(){
+      const tried = LS.get('triedAlt',false);
+      if(!tried){ cfg.keyParam = cfg.keyParam==='ncpKeyId'?'ncpClientId':'ncpKeyId'; LS.set('cfg',cfg); LS.set('triedAlt',true); location.reload(); }
+      else { LS.set('triedAlt',false); toast('네이버 지도 인증 실패 → 기본 지도로 표시합니다'); fallback(true); }
+    };
+    try{
+      await loadScript(`https://oapi.map.naver.com/openapi/v3/maps.js?${cfg.keyParam}=${encodeURIComponent(cfg.naverKey)}`);
+      NaverAdapter.init(el); M=NaverAdapter; mapKind='naver';
+      setTimeout(()=>LS.set('triedAlt',false),8000);
+      drawMap(); return;
+    }catch(e){ console.warn('naver load fail',e); }
+  }
+  await fallback(false);
+}
+async function fallback(reset){
+  const el=document.getElementById('map');
+  if(reset){ el.innerHTML=''; Object.keys(markers).forEach(k=>delete markers[k]); meMk=null; }
+  if(!window.L) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js');
+  const fresh=document.createElement('div'); fresh.style.cssText='position:absolute;inset:0'; el.replaceWith(fresh); fresh.id='map';
+  LeafletAdapter.init(fresh); M=LeafletAdapter; mapKind='osm'; drawMap();
+}
+function drawMap(){
+  if(!M) return;
+  allStops().forEach(s=>{
+    const h=mkHtml(s);
+    if(markers[s.sid]) markers[s.sid].set(h);
+    else markers[s.sid]=M.marker(s.lat,s.lng,h,()=>{selSid=s.sid;renderMapCard();drawMap();});
+  });
+  if(!drawMap._once){ drawMap._once=true; M.fit(allStops()); M.marker(COUNTY_OFFICE.lat,COUNTY_OFFICE.lng,'<div class="mate" style="background:#16202A">군청</div>',null,12); }
+  if(myPos){ const h='<div class="me"></div>'; if(meMk) meMk.move(myPos.lat,myPos.lng); else meMk=M.marker(myPos.lat,myPos.lng,h,null,9); }
+  mates.forEach(m=>{ if(m.name===cfg.user||!m.lat) return; const h=`<div class="mate">${esc(m.name)} ${fmtT(m.t)}</div>`; if(mateMk[m.name]){mateMk[m.name].move(m.lat,m.lng);mateMk[m.name].set(h)} else mateMk[m.name]=M.marker(m.lat,m.lng,h,null,20); });
+}
+function nextStop(){
+  const todo = allStops().filter(s=>!['완료','보류'].includes(rec(s.sid).status));
+  if(!todo.length) return null;
+  if(myPos) return todo.sort((a,b)=>dist(myPos,a)-dist(myPos,b))[0];
+  return todo.sort((a,b)=>a.ord-b.ord)[0];
+}
+function renderMapCard(){
+  const box=document.getElementById('mapCard');
+  if(pickMode){ box.innerHTML=`<div class="t">새 정류장 위치 정하기</div><div class="s">지도를 움직여 빨간 핀을 정류장 위치에 맞추세요.</div>
+    <div class="row" style="margin-top:10px"><button class="btn pri grow" onclick="pickHere(false)">이 위치로 추가</button><button class="btn" onclick="pickHere(true)">내 위치로</button><button class="btn" onclick="cancelPick()">취소</button></div>`; return; }
+  const s = selSid && stopBy(selSid) ? stopBy(selSid) : nextStop();
+  if(!s){ box.innerHTML='<div class="t">모든 정류장 조사 완료 🎉</div><div class="s">진행현황 탭에서 디자인별 달성 현황을 확인하세요.</div>'; return; }
+  const r=rec(s.sid);
+  box.innerHTML = `
+    <div class="s">${selSid?'선택한 정류장':'다음 정류장'+(myPos?' (가장 가까움)':'')} · ${s.ord}번 ${myPos?'· '+fmtD(dist(myPos,s)):''}</div>
+    <div class="t">${esc(s.name)} <span style="font-weight:400;font-size:13px;color:#5B6673">${esc(s.addr)}</span></div>
+    <div>${s.targets.map(c=>`<span class="tag ${s.conf==='확인'?'conf':'cand'}">${c==='S'?'표지판형':c==='BIT'?'BIT':c+'디자인'} ${s.conf}</span>`).join('')}<span class="tag">상태: ${r.status}</span><span class="tag">사진 ${r.photos.length}</span></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri grow" onclick="openStop('${s.sid}')">조사 입력</button>
+      <button class="btn" onclick="navTo('${s.sid}')">길안내</button>
+      <button class="btn" onclick="roadview('${s.sid}')">로드뷰</button>
+      ${selSid?`<button class="btn" onclick="selSid=null;renderMapCard();drawMap()">✕</button>`:''}
+    </div>`;
+}
+function navTo(sid){
+  const s=stopBy(sid); const n=encodeURIComponent(s.name+' '+s.addr.replace('옥천읍 ',''));
+  const ua=navigator.userAgent;
+  if(/Android|iPhone|iPad/i.test(ua)){
+    const app=`nmap://route/walk?dlat=${s.lat}&dlng=${s.lng}&dname=${n}&appname=${encodeURIComponent(location.host||'okcheon.survey')}`;
+    const t=Date.now(); location.href=app;
+    setTimeout(()=>{ if(Date.now()-t<2500) window.open(`https://map.kakao.com/link/to/${n},${s.lat},${s.lng}`,'_blank'); },1500);
+  } else window.open(`https://map.kakao.com/link/to/${n},${s.lat},${s.lng}`,'_blank');
+}
+function roadview(sid){const s=stopBy(sid);window.open(`https://map.kakao.com/link/roadview/${s.lat},${s.lng}`,'_blank')}
+
+/* ================== 내 위치 ================== */
+let lastLocSent=0;
+function startGeo(){
+  if(!navigator.geolocation){toast('이 기기는 위치를 지원하지 않습니다');return}
+  navigator.geolocation.watchPosition(p=>{
+    myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
+    drawMap(); if(!selSid) renderMapCard();
+    if(document.getElementById('v-list').classList.contains('on') && sortBy==='near') renderList();
+    if(cfg.serverUrl && cfg.user && Date.now()-lastLocSent>60000){ lastLocSent=Date.now(); api({action:'loc',name:cfg.user,lat:myPos.lat,lng:myPos.lng,t:now()}).catch(()=>{}); }
+  },e=>{ if(e.code===1) toast('위치 권한을 허용해 주세요 (브라우저 설정)'); },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+
+/* ================== 목록 ================== */
+function renderList(){
+  const fl=['전체','미조사','완료','보류','A','B','C','D','S','BIT'].concat(extraDesigns.map(d=>d.code));
+  document.getElementById('listFilter').innerHTML = fl.map(f=>`<button class="${listFilter===f?'on':''}" onclick="listFilter='${f}';renderList()">${f==='S'?'표지판형':f.length<=3&&f!=='전체'?f+(f==='BIT'?'':'디자인'):f}</button>`).join('') +
+    `<button onclick="sortBy=sortBy==='ord'?'near':'ord';renderList()" style="margin-left:auto">${sortBy==='ord'?'↕ 방문순':'↕ 가까운순'}</button>`;
+  let arr=allStops().slice();
+  arr=arr.filter(s=>{const r=rec(s.sid); if(listFilter==='전체')return true; if(['미조사','완료','보류'].includes(listFilter)) return listFilter==='미조사'?!['완료','보류'].includes(r.status):r.status===listFilter; return (r.design||'')===listFilter || s.targets.includes(listFilter);});
+  if(sortBy==='near'&&myPos) arr.sort((a,b)=>dist(myPos,a)-dist(myPos,b)); else arr.sort((a,b)=>a.ord-b.ord);
+  document.getElementById('listBox').innerHTML = `<button class="btn pri" style="width:100%;margin-bottom:10px" onclick="startAddStop()">＋ 목록에 없는 정류장 추가</button>` + arr.map(s=>{
+    const r=rec(s.sid); const d=dByCode(r.design||s.targets[0]);
+    return `<div class="card li" onclick="openStop('${s.sid}')">
+      <div class="no" style="background:${statusColor(r.status)}">${s.ord}</div>
+      <div class="body"><div class="nm">${esc(s.name)} ${r.design?`<span class="tag" style="background:${d?d.color:'#888'};color:#fff">현장 ${esc(r.design==='S'?'표지판형':r.design)}</span>`:''}</div>
+        <div class="ad">${esc(s.addr)}${s.extra?' · 현장 추가':''}</div>
+        <div>${s.targets.map(c=>`<span class="tag ${s.conf==='확인'?'conf':'cand'}">${c==='S'?'표지판형':c==='BIT'?'BIT':c} ${s.conf}</span>`).join('')}<span class="tag">${r.status}</span><span class="tag">📷 ${r.photos.length}</span>${r.bit?`<span class="tag">BIT ${r.bit}</span>`:''}</div></div>
+      <div class="dist">${myPos?fmtD(dist(myPos,s)):''}</div></div>`;
+  }).join('') + (arr.length?'':'<div class="note">해당하는 정류장이 없습니다.</div>');
+}
+
+/* ================== 정류장 상세 입력 ================== */
+function openStop(sid){
+  selSid=sid; const s=stopBy(sid); const r=rec(sid);
+  if(r.status==='미조사') saveRec(sid,{status:'조사중'},`${s.name}(${s.addr}) 조사 시작`);
+  renderSheet(); document.getElementById('sheet').classList.add('on');
+}
+function closeSheet(){document.getElementById('sheet').classList.remove('on');if(vehBy(selSid)) selSid=null;renderAll()}
+async function renderSheet(){
+  const sid=selSid; const s=stopBy(sid); if(!s) return; const r=rec(sid);
+  const dz=designs().filter(d=>d.code!=='BIT');
+  const pane=document.getElementById('pane');
+  pane.innerHTML = `
+  <div class="top"><div class="t">${s.ord}. ${esc(s.name)}</div><button class="btn sm" onclick="closeSheet()">닫기</button></div>
+  <div class="wrap">
+    <div class="card">
+      <div class="note">${esc(s.addr)} · ${s.sid}${myPos?' · 현재 거리 '+fmtD(dist(myPos,s)):''}</div>
+      <div style="margin-top:4px">${s.targets.map(c=>{const d=dByCode(c);return `<span class="tag ${s.conf==='확인'?'conf':'cand'}">목표: ${d?esc(d.code==='S'?'표지판형':d.code==='BIT'?'BIT':d.code+'. '+d.name):c} (${s.conf})</span>`}).join('')}<span class="tag">자료상 ${esc(s.dataType)}</span></div>
+      <div class="note" style="margin-top:6px">📌 ${esc(s.note)}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" onclick="navTo('${sid}')">길안내</button><button class="btn sm" onclick="roadview('${sid}')">카카오 로드뷰</button><button class="btn sm" onclick="M&&M.pan(${s.lat},${s.lng},18);closeSheet();go('map')">지도에서 보기</button></div>
+    </div>
+
+    <h2>① 현장 디자인 판정</h2>
+    <div class="seg" id="segDesign">
+      ${dz.map(d=>`<button data-v="${d.code}" class="${r.design===d.code?'on':''}"><span class="dot" style="background:${d.color}"></span>${d.code==='S'?'표지판형':d.code+'. '+esc(d.name)}</button>`).join('')}
+      <button data-v="NEW">＋ 새 디자인</button>
+      <button data-v="NONE" class="${r.design==='NONE'?'on':''}">정류장 없음·철거</button>
+    </div>
+    ${r.design && s.targets.filter(t=>t!=='BIT').length && !s.targets.includes(r.design) && r.design!=='NONE' ? `<div class="warn" style="margin-top:8px">목표(${s.targets.join('·')})와 다른 디자인입니다. 이 정류장은 <b>${esc(r.design)}</b>로 집계됩니다.</div>`:''}
+
+    <h2>② BIT(버스정보안내기)</h2>
+    <div class="seg" id="segBit">${['있음','없음','확인불가'].map(v=>`<button data-v="${v}" class="${r.bit===v?'on':''}">${v}</button>`).join('')}</div>
+
+    <h2>③ 사진 촬영 <span class="note">(사진에 정류장·디자인·일시·좌표가 자동으로 찍힙니다)</span></h2>
+    <div class="shot">${SHOTS.map(l=>`<button onclick="takePhoto('${l}')"><b>📷</b>${l}</button>`).join('')}<button onclick="pickGallery()"><b>🖼</b>앨범에서</button></div>
+    <div class="photos" id="phBox"></div>
+
+    <h2>④ 메모·주소 보정</h2>
+    <textarea id="memo" placeholder="특이사항 (단차, 대기공간, 휠체어 표시, 승차알림 버튼 등)">${esc(r.memo)}</textarea>
+    <label class="f">현장 주소가 다르면 입력</label>
+    <input type="text" id="addrFix" value="${esc(r.addrFix||'')}" placeholder="예: 옥천읍 옥천동이로 20">
+    <div class="row" style="margin-top:6px"><button class="btn sm" onclick="fixPos()">📍 현재 위치로 정류장 좌표 보정</button>${r.fixLat?`<span class="note">보정됨 ${r.fixLat.toFixed(5)}, ${r.fixLng.toFixed(5)}</span>`:''}</div>
+
+    <h2>⑤ 상태</h2>
+    <div class="seg st" id="segSt">${['조사중','완료','보류'].map(v=>`<button data-v="${v}" class="${r.status===v?'on':''}">${v}</button>`).join('')}</div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ok grow" onclick="finish()">저장하고 완료 → 다음 정류장</button>
+    </div>
+    <div class="note" style="margin-top:8px">마지막 저장: ${r.updated?fmtT(r.updated)+' · '+esc(r.by||''):'없음'}</div>
+  </div>`;
+  pane.querySelectorAll('#segDesign button').forEach(b=>b.onclick=()=>pickDesign(b.dataset.v));
+  pane.querySelectorAll('#segBit button').forEach(b=>b.onclick=()=>{saveRec(sid,{bit:b.dataset.v});renderSheet()});
+  pane.querySelectorAll('#segSt button').forEach(b=>b.onclick=()=>{saveMemo(); saveRec(sid,{status:b.dataset.v},`${s.name}(${s.addr}) ${b.dataset.v}`);renderSheet()});
+  document.getElementById('memo').onchange=saveMemo; document.getElementById('addrFix').onchange=saveMemo;
+  renderPhotos();
+}
+function saveMemo(){const sid=selSid;const m=document.getElementById('memo'),a=document.getElementById('addrFix');if(!m)return;const r=rec(sid);if(m.value!==r.memo||a.value!==(r.addrFix||''))saveRec(sid,{memo:m.value,addrFix:a.value})}
+function pickDesign(v){
+  const sid=selSid; const s=stopBy(sid);
+  if(v==='NEW'){
+    const used=designs().map(d=>d.code); let code='E'; while(used.includes(code)) code=String.fromCharCode(code.charCodeAt(0)+1);
+    const name=prompt(`새 디자인 ${code}의 특징을 적어 주세요 (예: 초록 지붕·목재 벤치)`); if(!name) return;
+    const colors=['#C2185B','#2E7D32','#5D4037','#00838F','#AD1457','#6A1B9A']; const d={code,name,color:colors[extraDesigns.length%colors.length],kind:'유개형'};
+    extraDesigns.push(d); LS.set('designs',extraDesigns);
+    if(cfg.serverUrl) api({action:'design', design:d}).catch(()=>{});
+    v=code; toast(`새 디자인 ${code} 추가 — 이 디자인도 3곳 촬영하세요`);
+  }
+  saveRec(sid,{design:v},`${s.name} 디자인 판정: ${v}`); renderSheet();
+}
+function fixPos(){ if(!myPos) return toast('위치를 아직 못 받았습니다'); saveRec(selSid,{fixLat:myPos.lat,fixLng:myPos.lng}); toast('현재 위치로 보정했습니다'); renderSheet(); }
+function finish(){
+  saveMemo(); const sid=selSid; const s=stopBy(sid); const r=rec(sid);
+  if(!r.design) return toast('① 디자인을 먼저 골라 주세요');
+  if(!r.photos.length && r.design!=='NONE' && !confirm('사진이 없습니다. 그래도 완료할까요?')) return;
+  saveRec(sid,{status:'완료'},`${s.name}(${s.addr}) 완료 · ${r.design} · 사진 ${r.photos.length}장`);
+  selSid=null; const n=nextStop(); closeSheet();
+  if(n){ selSid=n.sid; go('map'); M&&M.pan(n.lat,n.lng,16); renderMapCard(); drawMap(); toast(`다음: ${n.name} (${n.addr})`); }
+}
+
+/* ================== 사진 ================== */
+let shotLabel='전경';
+function takePhoto(l){shotLabel=l;const i=document.getElementById('camIn');i.value='';i.click()}
+function pickGallery(){shotLabel='기타';const i=document.getElementById('galIn');i.value='';i.click()}
+document.getElementById('camIn').onchange=e=>{[...e.target.files].forEach(f=>addPhoto(f,shotLabel))};
+document.getElementById('galIn').onchange=e=>{[...e.target.files].forEach(f=>addPhoto(f,'기타'))};
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{res(im);URL.revokeObjectURL(u)};im.onerror=rej;im.src=u})}
+async function addPhoto(file,label){
+  const sid=selSid; const vv=vehBy(sid); const s=vv?{name:vv.plate,addr:vv.size+'·'+vv.pub,targets:[]}:stopBy(sid); let r=rec(sid);
+  try{
+    const im=await loadImg(file); const MAX=1600; const k=Math.min(1,MAX/Math.max(im.width,im.height));
+    const w=Math.round(im.width*k), h=Math.round(im.height*k);
+    const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.drawImage(im,0,0,w,h);
+    const t=new Date(); const ds=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+    const dz=r.design||s.targets[0]||'미정'; const dd=dByCode(dz);
+    const l1=vv?`${vv.plate} (${vv.size}·${vv.pub}${r.model?' · '+r.model:''})`:`${s.name} (${s.addr})`;
+    const l2=vv?`차량 조사 · ${label}`:`${dz==='S'?'표지판형':dz==='NONE'?'정류장 없음':dz+'디자인'}${dd&&dz!=='S'?' · '+dd.name:''} · ${label}`;
+    const l3=`${ds}${myPos?` · ${myPos.lat.toFixed(5)}, ${myPos.lng.toFixed(5)}`:''} · ${cfg.user||''}`;
+    const fs=Math.max(16,Math.round(w/42)); const bh=Math.round(fs*4.1);
+    g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,h-bh,w,bh); g.fillStyle='#fff'; g.font=`bold ${fs}px sans-serif`; g.fillText(l1,fs*.6,h-bh+fs*1.15);
+    g.font=`${Math.round(fs*.85)}px sans-serif`; g.fillText(l2,fs*.6,h-bh+fs*2.3); g.fillText(l3,fs*.6,h-bh+fs*3.4);
+    const data=c.toDataURL('image/jpeg',0.82);
+    const pid='P'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    r=rec(sid); const n=r.photos.filter(p=>p.label===label).length+1;
+    const file2=(vv?`차량_${vv.plate}_${label.replace(/·/g,'')}_${n}.jpg`:`${dz==='S'?'표지판형':dz}_${s.name}_${s.addr.replace('옥천읍 ','')}_${label.replace(/·/g,'')}_${n}.jpg`).replace(/[\\/:*?"<>|\s]/g,'');
+    await IDB.put(pid,data);
+    const photos=r.photos.concat([{pid,label,file:file2,t:now(),lat:myPos&&myPos.lat,lng:myPos&&myPos.lng,by:cfg.user}]);
+    saveRec(sid,{photos},`${s.name} 사진(${label})`);
+    enqueue({t:'photo',pid,sid});
+    if(r.status==='미조사') saveRec(sid,{status:'조사중'});
+    toast(`${label} 사진 저장`); if(selSid===sid) (vv?renderVehSheet():renderSheet());
+  }catch(e){ console.error(e); toast('사진을 처리하지 못했습니다'); }
+}
+async function renderPhotos(){
+  const box=document.getElementById('phBox'); if(!box) return; const r=rec(selSid);
+  if(!r.photos.length){box.innerHTML='<div class="note" style="grid-column:1/-1">아직 사진이 없습니다. 전경 사진은 꼭 찍어 주세요.</div>';return}
+  const items=await Promise.all(r.photos.map(async p=>({p,src:(await IDB.get(p.pid))||p.thumb||''})));
+  box.innerHTML=items.map(({p,src})=>`<div class="ph">${src?`<img src="${src}" loading="lazy" onclick="${p.url?`window.open('${p.url}','_blank')`:''}">`:''}<div class="lb">${esc(p.label)} · ${esc(p.by||'')}</div>${!p.url&&cfg.serverUrl?'<span class="up">대기</span>':''}<button class="del" onclick="delPhoto('${p.pid}')">✕</button></div>`).join('');
+}
+async function delPhoto(pid){
+  if(!confirm('이 사진을 지울까요?')) return;
+  const r=rec(selSid); saveRec(selSid,{photos:r.photos.filter(p=>p.pid!==pid),deletedPids:(r.deletedPids||[]).concat(pid)},'사진 삭제');
+  queue=queue.filter(o=>!(o.t==='photo'&&o.pid===pid)); LS.set('queue',queue); await IDB.del(pid); vehBy(selSid)?renderVehSheet():renderSheet();
+}
+
+/* ================== 새 정류장 추가 ================== */
+function startAddStop(){
+  go('map'); selSid=null; pickMode=true;
+  document.getElementById('cross').classList.add('on');
+  if(myPos && M) M.pan(myPos.lat,myPos.lng,18);
+  renderMapCard();
+}
+function cancelPick(){pickMode=false;document.getElementById('cross').classList.remove('on');renderMapCard()}
+function mapCenter(){
+  if(!M||!M.map) return null;
+  if(mapKind==='naver'){const c=M.map.getCenter();return {lat:c.lat(),lng:c.lng()}}
+  const c=M.map.getCenter();return {lat:c.lat,lng:c.lng};
+}
+function pickHere(useMe){
+  const pos = useMe ? myPos : mapCenter();
+  if(!pos) return toast(useMe?'현재 위치를 아직 못 받았습니다':'지도가 준비되지 않았습니다');
+  cancelPick(); openNewStopForm(pos);
+}
+let newPos=null;
+function openNewStopForm(pos){
+  newPos=pos;
+  const pane=document.getElementById('pane');
+  pane.innerHTML=`<div class="top"><div class="t">새 정류장 추가</div><button class="btn sm" onclick="closeSheet()">취소</button></div>
+  <div class="wrap">
+    <div class="card note">위치: ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}${myPos?' · 내 위치에서 '+fmtD(dist(myPos,pos)):''}</div>
+    <label class="f">정류장 이름 (표지판에 적힌 이름) *</label><input type="text" id="nsName" placeholder="예: 삼양3리.오깔미">
+    <label class="f">주소 (모르면 비워 두세요)</label><input type="text" id="nsAddr" placeholder="예: 옥천읍 옥천로 1520">
+    <label class="f">정류장 ID (표지판·BIT에 있으면)</label><input type="text" id="nsId" placeholder="예: OCB276000123">
+    <label class="f">유형</label>
+    <div class="seg" id="nsType">${['유개형','표지판형','BIT 있음','모름'].map((v,i)=>`<button data-v="${v}" class="${i===0?'on':''}">${v}</button>`).join('')}</div>
+    <label class="f">추가 이유·메모</label><textarea id="nsMemo" placeholder="예: 목록에 없는 새 디자인 쉘터"></textarea>
+    <button class="btn ok" style="width:100%;margin-top:14px" onclick="saveNewStop()">추가하고 조사 시작</button>
+  </div>`;
+  pane.querySelectorAll('#nsType button').forEach(b=>b.onclick=()=>{pane.querySelectorAll('#nsType button').forEach(x=>x.classList.toggle('on',x===b))});
+  document.getElementById('sheet').classList.add('on');
+  setTimeout(()=>document.getElementById('nsName').focus(),200);
+}
+function saveNewStop(){
+  const name=document.getElementById('nsName').value.trim(); if(!name) return toast('정류장 이름을 입력해 주세요');
+  const addr=document.getElementById('nsAddr').value.trim()||'옥천읍 (주소 미확인)';
+  const bid=document.getElementById('nsId').value.trim();
+  const type=document.querySelector('#nsType button.on').dataset.v;
+  const memo=document.getElementById('nsMemo').value.trim();
+  const sid='NEW-'+Date.now().toString(36).toUpperCase();
+  const ord=Math.max(...allStops().map(x=>x.ord))+1;
+  const s={sid,ord,name,addr:addr.startsWith('옥천')?addr:addr,busId:bid,dataType:'현장 추가('+type+')',targets:type==='표지판형'?['S']:type==='BIT 있음'?['BIT']:[],conf:'현장',note:'현장 추가'+(memo?': '+memo:''),lat:newPos.lat,lng:newPos.lng,extra:true,kind:'stop',by:cfg.user,t:now()};
+  extraStops.push(s); LS.set('extra',extraStops);
+  saveRec(sid,{status:'조사중',memo},`새 정류장 추가: ${name} (${addr})`);
+  drawMap(); openStop(sid); toast('추가했습니다. 디자인 판정과 사진을 입력하세요');
+}
+
+
+/* ================== 차량 조사 ================== */
+function vehDone(v){const r=rec(v.sid);return r.status==='완료'}
+function renderVeh(){
+  const box=document.getElementById('vehBox');
+  const q=vehQuery.trim();
+  let arr=allVeh().filter(v=>!q||v.plate.includes(q)||(rec(v.sid).model||'').includes(q));
+  const run=allVeh().filter(v=>v.vstatus!=='말소'); const done=run.filter(vehDone).length;
+  box.innerHTML=`<div class="card"><div class="row"><div style="flex:1"><div class="note">차량 조사 (운행 차량 기준)</div><div style="font-size:20px;font-weight:800">${done} / ${run.length}대</div></div>
+    <button class="btn sm" onclick="addVehicle()">＋ 차량 추가</button></div><div class="bar" style="margin-top:8px"><i style="width:${run.length?Math.round(done/run.length*100):0}%"></i></div>
+    <div class="note" style="margin-top:6px">차고지: 옥천읍 삼양리 206 (버스터미널 맞은편) · 자동차등록증의 승차정원과 차량 내부를 확인해 입력하세요.</div></div>
+  <input class="search" placeholder="차량번호 끝 4자리 검색 (예: 5015)" value="${esc(vehQuery)}" oninput="vehQuery=this.value;renderVeh();const e=document.querySelector('#vehBox .search');e.focus();e.setSelectionRange(e.value.length,e.value.length)">
+  <div style="margin-top:10px">${arr.map(v=>{const r=rec(v.sid);const sc=v.vstatus==='말소'?'#B0B8C1':statusColor(r.status);
+    return `<div class="card li" onclick="openVeh('${v.sid}')" style="${v.vstatus==='말소'?'opacity:.6':''}">
+      <div class="vno" style="background:${sc}">${esc(v.plate.slice(-4))}</div>
+      <div class="body"><div class="nm">${esc(v.plate)} ${r.model?`<span class="tag">${esc(r.model)}</span>`:''}</div>
+      <div class="ad">${esc(v.size)} · ${esc(v.pub)} · 등록 ${esc(v.reg||'')}${v.vstatus==='말소'?' · 말소':''}${v.extra?' · 현장 추가':''}</div>
+      <div><span class="tag">${r.status}</span>${r.seats?`<span class="tag">${r.seats}인승</span>`:''}${r.wseats!==undefined&&r.wseats!==''?`<span class="tag">교통약자석 ${r.wseats}</span>`:''}${r.lowfloor?`<span class="tag">저상 ${r.lowfloor}</span>`:''}<span class="tag">📷 ${r.photos.length}</span></div></div></div>`}).join('')}</div>`;
+}
+function openVeh(sid){ selSid=sid; const v=vehBy(sid); const r=rec(sid); if(r.status==='미조사') saveRec(sid,{status:'조사중'},`차량 ${v.plate} 조사 시작`); renderVehSheet(); document.getElementById('sheet').classList.add('on'); }
+function vSeg(id,vals,cur){return `<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${cur===v?'on':''}">${v}</button>`).join('')}</div>`}
+function renderVehSheet(){
+  const sid=selSid; const v=vehBy(sid); if(!v) return; const r=rec(sid);
+  const pane=document.getElementById('pane');
+  pane.innerHTML=`<div class="top"><div class="t">🚌 ${esc(v.plate)}</div><button class="btn sm" onclick="saveVehForm();closeSheet()">닫기</button></div>
+  <div class="wrap">
+    <div class="card"><div class="note">${esc(v.size)} · ${esc(v.pub)} · 등록 ${esc(v.reg||'')} · 자료상 ${esc(v.vstatus)}</div>${v.note?`<div class="note" style="margin-top:4px">📌 ${esc(v.note)}</div>`:''}</div>
+    <h2>① 기본 정보</h2>
+    <label class="f">차종(모델)</label>
+    <input type="text" id="vModel" list="modelList" value="${esc(r.model||'')}" placeholder="목록에서 고르거나 직접 입력"><datalist id="modelList">${MODELS.map(m=>`<option value="${m}">`).join('')}</datalist>
+    <div class="grid2">
+      <div><label class="f">인승 (승차정원)</label><input type="number" inputmode="numeric" id="vSeats" value="${esc(r.seats||'')}" placeholder="예: 45"></div>
+      <div><label class="f">교통약자석 (좌석 수)</label><input type="number" inputmode="numeric" id="vWseats" value="${esc(r.wseats??'')}" placeholder="예: 6"></div>
+      <div><label class="f">휠체어석 (자리 수)</label><input type="number" inputmode="numeric" id="vWheel" value="${esc(r.wheel??'')}" placeholder="예: 2"></div>
+      <div><label class="f">연식(년)</label><input type="number" inputmode="numeric" id="vYear" value="${esc(r.year||'')}" placeholder="예: 2021"></div>
+    </div>
+    <h2>② 교통약자 설비</h2>
+    <label class="f">저상버스</label>${vSeg('vLow',['O','X'],r.lowfloor)}
+    <label class="f">휠체어 승강설비</label>${vSeg('vRamp',['슬로프','리프트','없음'],r.ramp)}
+    <label class="f">휠체어 탑승위치 표시(외부)</label>${vSeg('vMark',['있음','없음'],r.mark)}
+    <label class="f">하차벨(교통약자석 주변)</label>${vSeg('vBell',['있음','없음'],r.bell)}
+    <h2>③ 안전장치</h2>
+    <label class="f">비상해치</label>${vSeg('vHatch',['있음','없음'],r.hatch)}
+    <label class="f">비상망치</label>${vSeg('vHammer',['있음','없음'],r.hammer)}
+    <label class="f">소화기</label>${vSeg('vExt',['있음','없음'],r.ext)}
+    <h2>④ 사진 <span class="note">(차량번호·차종·일시가 자동으로 찍힙니다)</span></h2>
+    <div class="shot">${VSHOTS.map(l=>`<button onclick="saveVehForm();takePhoto('${l}')"><b>📷</b>${l}</button>`).join('')}<button onclick="saveVehForm();pickGallery()"><b>🖼</b>앨범에서</button></div>
+    <div class="photos" id="phBox"></div>
+    <h2>⑤ 메모</h2>
+    <textarea id="vMemo" placeholder="특이사항 (노후, 고장, 좌석 배치 등)">${esc(r.memo||'')}</textarea>
+    <h2>⑥ 상태</h2>
+    ${vSeg('vSt',['조사중','완료','보류'],r.status).replace('class="seg"','class="seg st"')}
+    <button class="btn ok" style="width:100%;margin-top:14px" onclick="finishVeh()">저장하고 완료 → 다음 차량</button>
+    <div class="note" style="margin-top:8px">마지막 저장: ${r.updated?fmtT(r.updated)+' · '+esc(r.by||''):'없음'}</div>
+  </div>`;
+  const segMap={vLow:'lowfloor',vRamp:'ramp',vMark:'mark',vBell:'bell',vHatch:'hatch',vHammer:'hammer',vExt:'ext'};
+  Object.entries(segMap).forEach(([id,f])=>pane.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{saveVehForm();const cur=rec(sid)[f];saveRec(sid,{[f]:cur===b.dataset.v?'':b.dataset.v});renderVehSheet()}));
+  pane.querySelectorAll('#vSt button').forEach(b=>b.onclick=()=>{saveVehForm();saveRec(sid,{status:b.dataset.v},`차량 ${v.plate} ${b.dataset.v}`);renderVehSheet()});
+  ['vModel','vSeats','vWseats','vWheel','vYear','vMemo'].forEach(id=>document.getElementById(id).onchange=saveVehForm);
+  renderPhotos();
+}
+function saveVehForm(){
+  const sid=selSid; if(!vehBy(sid)) return; const g=id=>{const e=document.getElementById(id);return e?e.value.trim():undefined};
+  const patch={model:g('vModel'),seats:g('vSeats'),wseats:g('vWseats'),wheel:g('vWheel'),year:g('vYear'),memo:g('vMemo')};
+  if(patch.model===undefined) return;
+  const r=rec(sid); if(Object.keys(patch).some(k=>(r[k]??'')!==patch[k])) saveRec(sid,patch);
+}
+function finishVeh(){
+  saveVehForm(); const sid=selSid; const v=vehBy(sid); const r=rec(sid);
+  const miss=[]; if(!r.seats) miss.push('인승'); if(!r.model) miss.push('차종'); if(r.wseats===undefined||r.wseats==='') miss.push('교통약자석');
+  if(miss.length && !confirm(`${miss.join('·')}이(가) 비어 있습니다. 그래도 완료할까요?`)) return;
+  saveRec(sid,{status:'완료'},`차량 ${v.plate} 완료 · ${r.model||'차종 미입력'} · ${r.seats||'?'}인승 · 교통약자석 ${r.wseats||'?'}`);
+  const next=allVeh().find(x=>x.vstatus!=='말소'&&!['완료','보류'].includes(rec(x.sid).status));
+  if(next){ toast(`다음: ${next.plate}`); openVeh(next.sid); } else { closeSheet(); toast('모든 차량 조사 완료'); }
+}
+function addVehicle(){
+  const p=prompt('차량번호 (예: 충북74자5033)'); if(!p) return;
+  const plate=p.replace(/\s/g,''); if(allVeh().some(v=>v.plate===plate)) return toast('이미 목록에 있는 차량입니다');
+  const size=confirm('대형 버스인가요? (확인=대형, 취소=중형)')?'대형':'중형';
+  const v={sid:'V-'+plate.slice(-4)+'-'+Date.now().toString(36).slice(-3),no:allVeh().length+1,plate,size,pub:'미확인',reg:'',vstatus:'운행',note:'현장에서 추가한 차량',extra:true,kind:'veh',by:cfg.user};
+  extraVeh.push(v); LS.set('extraVeh',extraVeh); saveRec(v.sid,{status:'조사중'},`차량 추가: ${plate}`); openVeh(v.sid);
+}
+
+/* ================== 진행현황 ================== */
+function designStats(){
+  const out={};
+  designs().forEach(d=>out[d.code]={d,done:[],cand:[]});
+  allStops().forEach(s=>{
+    const r=rec(s.sid);
+    if(r.status==='완료' && r.design && r.design!=='NONE' && out[r.design] && r.photos.length) out[r.design].done.push(s);
+    if(r.status==='완료' && r.bit==='있음' && r.photos.length) out.BIT.done.push(s);
+    s.targets.forEach(t=>{ if(out[t] && !['완료','보류'].includes(r.status)) out[t].cand.push(s); });
+  });
+  return out;
+}
+function vehProgHtml(){
+  const run=allVeh().filter(v=>v.vstatus!=='말소'); const rs=run.map(v=>rec(v.sid)); const done=rs.filter(r=>r.status==='완료').length;
+  const num=x=>parseInt(x,10)||0;
+  const low=rs.filter(r=>r.lowfloor==='O').length, ws=rs.reduce((a,r)=>a+num(r.wseats),0), wh=rs.reduce((a,r)=>a+num(r.wheel),0), seats=rs.reduce((a,r)=>a+num(r.seats),0);
+  return `<div class="card"><div class="row"><div style="flex:1"><div class="note">차량 조사</div><div style="font-size:20px;font-weight:800">${done} / ${run.length}대</div></div>
+    <div class="note" style="text-align:right">저상 ${low}대 (현장조사표 6대)<br>교통약자석 ${ws}석 · 휠체어석 ${wh}<br>총 정원 ${seats}명</div></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${run.length?Math.round(done/run.length*100):0}%"></i></div></div>`;
+}
+function renderProg(){
+  const st=designStats(); const all=allStops(); const done=all.filter(s=>rec(s.sid).status==='완료').length;
+  const ph=all.reduce((a,s)=>a+rec(s.sid).photos.length,0);
+  const goalRows=Object.values(st).map(({d,done,cand})=>{
+    const pct=Math.min(100,Math.round(done.length/GOAL_PER_DESIGN*100)); const ok=done.length>=GOAL_PER_DESIGN;
+    return `<tr><td><span class="dot" style="background:${d.color}"></span><b>${d.code==='S'?'표지판형':d.code==='BIT'?'BIT':d.code}</b><div class="note">${esc(d.name)}</div></td>
+      <td style="width:38%"><div class="bar"><i style="width:${pct}%;background:${ok?'#1E8E4E':'#E0A100'}"></i></div><div class="note">${done.length}/${GOAL_PER_DESIGN} ${ok?'✓ 달성':''}</div></td>
+      <td class="note">${done.map(s=>esc(s.name)).join(', ')||'-'}${!ok&&cand.length?`<br>남은 후보: ${cand.map(s=>esc(s.name)).join(', ')}`:''}${!ok&&!cand.length?'<br><b style="color:#D23B3B">후보 없음 → 주변에서 같은 디자인 찾아 ＋추가</b>':''}</td></tr>`;
+  }).join('');
+  const byUser={}; all.forEach(s=>{const r=rec(s.sid); if(r.status==='완료'){const u=r.by||'미상'; byUser[u]=(byUser[u]||0)+1}});
+  document.getElementById('progBox').innerHTML=`
+    <div class="card"><div class="row"><div style="flex:1"><div class="note">전체 진행</div><div style="font-size:22px;font-weight:800">${done} / ${all.length}곳</div></div><div style="text-align:right"><div class="note">사진</div><div style="font-size:22px;font-weight:800">${ph}장</div></div></div>
+      <div class="bar" style="margin-top:8px"><i style="width:${Math.round(done/all.length*100)}%"></i></div>
+      <div class="legend">${Object.entries(byUser).map(([u,n])=>`<span>👤 ${esc(u)} ${n}곳</span>`).join('')}</div></div>
+    ${vehProgHtml()}
+    <h2>디자인별 목표 (${GOAL_PER_DESIGN}곳씩, 완료+사진 기준)</h2>
+    <div class="card" style="padding:4px 10px"><table class="sum"><tr><th>디자인</th><th>달성</th><th>정류장</th></tr>${goalRows}</table></div>
+    ${cfg.serverUrl?`<h2>조사원 위치·활동</h2>
+    <div class="card">${mates.length?mates.map(m=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>👤 <b>${esc(m.name)}</b></span><span class="note">${fmtT(m.t)} · ${myPos&&m.lat?fmtD(dist(myPos,m))+' 떨어짐':''}</span></div>`).join(''):'<div class="note">아직 위치 기록이 없습니다.</div>'}</div>
+    <div class="card">${acts.length?acts.slice(0,25).map(a=>`<div style="padding:3px 0;font-size:13.5px"><span class="note">${fmtT(a.t)}</span> <b>${esc(a.name)}</b> ${esc(a.text)}</div>`).join(''):'<div class="note">최근 활동이 없습니다.</div>'}</div>
+    <button class="btn" onclick="pull().then(()=>toast('새로고침 완료'))">↻ 서버에서 새로고침</button>`:'<div class="warn">서버를 연결하면 여러 조사원의 진행상황·위치·사진이 함께 보입니다. (설정 탭)</div>'}`;
+}
+
+/* ================== 설정·내보내기 ================== */
+function renderSet(){
+  document.getElementById('setBox').innerHTML=`
+  <div class="card">
+    <h2 style="margin-top:0">조사원</h2>
+    <input type="text" id="sUser" value="${esc(cfg.user)}" placeholder="이름 (예: 김조사)">
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">서버·지도 연결</h2>
+    <label class="f">네이버 지도 Client ID</label><input type="text" id="sKey" value="${esc(cfg.naverKey)}" placeholder="비우면 기본(OSM) 지도">
+    <label class="f">공유 서버 URL (Apps Script …/exec)</label><input type="url" id="sUrl" value="${esc(cfg.serverUrl)}" placeholder="비우면 이 휴대폰에만 저장">
+    <label class="f">프로젝트 코드</label><input type="text" id="sPk" value="${esc(cfg.projectKey)}">
+    <div class="note" style="margin-top:6px">현재 지도: ${mapKind==='naver'?'네이버 ('+cfg.keyParam+')':'OSM 기본 지도'}</div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="btn" onclick="testConn()">연결 테스트</button>
+      <button class="btn pri" onclick="saveCfg()">저장 후 새로고침</button>
+      <button class="btn" onclick="shareLink()">설정 공유 링크 복사</button>
+    </div>
+    <div id="connMsg" class="note" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">내보내기</h2>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="btn pri" onclick="exportXlsx()">📊 엑셀 내보내기</button>
+      <button class="btn" onclick="exportZip()">🗂 사진 ZIP (디자인별 폴더)</button>
+    </div>
+    <div class="note" style="margin-top:6px">엑셀: 정류장현황·디자인별요약·차량현황·사진목록 4개 시트. ${cfg.serverUrl?'서버의 전체 조사원 자료를 받아서 만듭니다.':''}<br>사진 ZIP: 이 휴대폰에서 찍은 원본 + 서버에 올라간 사진은 링크로 엑셀에 들어갑니다.</div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">기기 데이터</h2>
+    <div class="note">기록 ${Object.keys(records).length}건 · 전송 대기 ${queue.length}건 · 추가 정류장 ${extraStops.length}곳</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" onclick="flush()">지금 전송</button><button class="btn sm" style="color:#D23B3B" onclick="wipe()">이 기기 데이터 초기화</button></div>
+    <div class="note" style="margin-top:6px">⚠ 전송 대기가 0건이 아닐 때 초기화하면 올라가지 않은 기록·사진이 사라집니다.</div>
+  </div>`;
+}
+function readCfgForm(){return {user:document.getElementById('sUser').value.trim(),naverKey:document.getElementById('sKey').value.trim(),serverUrl:document.getElementById('sUrl').value.trim(),projectKey:document.getElementById('sPk').value.trim()}}
+function saveCfg(){Object.assign(cfg,readCfgForm());LS.set('cfg',cfg);LS.set('triedAlt',false);location.reload()}
+async function testConn(){
+  const f=readCfgForm(); const m=document.getElementById('connMsg'); if(!f.serverUrl){m.textContent='서버 URL이 비어 있습니다';return}
+  m.textContent='확인 중…';
+  try{const r=await fetch(f.serverUrl+'?key='+encodeURIComponent(f.projectKey)+'&action=ping');const j=await r.json();m.textContent=j.ok?`연결 성공 · 서버 기록 ${j.count}건`:'실패: '+(j.error||'')}catch(e){m.textContent='실패: '+e.message+' (주소·배포 권한 "모든 사용자" 확인)'}
+}
+function shareLink(){
+  const f=readCfgForm(); const o={naverKey:f.naverKey,serverUrl:f.serverUrl,projectKey:f.projectKey,keyParam:cfg.keyParam};
+  const link=location.origin+location.pathname+'?cfg='+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('링크를 복사했습니다. 카카오톡으로 보내세요')).catch(()=>prompt('이 링크를 복사하세요',link));
+}
+function wipe(){ if(queue.length && !confirm(`전송 대기 ${queue.length}건이 사라집니다. 정말 초기화할까요?`)) return; if(!confirm('이 기기의 기록을 모두 지울까요?')) return; ['records','extra','designs','queue'].forEach(k=>localStorage.removeItem('okc_'+k)); indexedDB.deleteDatabase('okcheon_photos'); location.reload(); }
+async function exportXlsx(){
+  if(cfg.serverUrl){ toast('서버 자료 받는 중…'); await flush(); await pull(); }
+  if(!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const dn=c=>c==='S'?'표지판형':c==='NONE'?'정류장 없음':c||'';
+  const rows=allStops().sort((a,b)=>a.ord-b.ord).map(s=>{const r=rec(s.sid);return {'순번':s.ord,'정류장명':s.name,'주소':s.addr,'현장 주소':r.addrFix||'','정류장 ID':s.sid,'목표 디자인':s.targets.map(dn).join('·'),'사전 확인':s.conf,'현장 디자인':dn(r.design),'디자인 설명':r.design&&dByCode(r.design)?dByCode(r.design).name:'','BIT':r.bit||'','상태':r.status,'사진 수':r.photos.length,'메모':r.memo||'','조사자':r.by||'','최종 저장':r.updated?new Date(r.updated).toLocaleString('ko-KR'):'','위도':r.fixLat||s.lat,'경도':r.fixLng||s.lng,'좌표 보정':r.fixLat?'예':'','자료상 유형':s.dataType,'사전 메모':s.note}});
+  const st=designStats();
+  const sum=Object.values(st).map(({d,done,cand})=>({'디자인':dn(d.code),'설명':d.name,'목표':GOAL_PER_DESIGN,'완료(사진 있음)':done.length,'달성':done.length>=GOAL_PER_DESIGN?'달성':'미달','완료 정류장':done.map(s=>s.name+'('+s.addr.replace('옥천읍 ','')+')').join(', '),'남은 후보':cand.map(s=>s.name).join(', ')}));
+  const vrows=allVeh().map(v=>{const r=rec(v.sid);const n=x=>x===undefined||x===''?'':Number(x);return {'연번':v.no,'차량번호':v.plate,'인승':n(r.seats),'차종(모델)':r.model||'','교통약자석':n(r.wseats),'휠체어석':n(r.wheel),'저상 여부':r.lowfloor||'','휠체어 승강설비':r.ramp||'','탑승위치 표시':r.mark||'','하차벨':r.bell||'','비상해치':r.hatch||'','비상망치':r.hammer||'','소화기':r.ext||'','연식':n(r.year),'버스크기':v.size,'공영/자차':v.pub,'등록일':v.reg||'','차량 상태':v.vstatus,'조사 상태':r.status,'사진 수':r.photos.length,'메모':r.memo||'','조사자':r.by||'','최종 저장':r.updated?new Date(r.updated).toLocaleString('ko-KR'):'','비고':v.note||''}});
+  const ph=[]; allVeh().forEach(v=>rec(v.sid).photos.forEach(p=>ph.push({'정류장명':'(차량) '+v.plate,'주소':v.size+'·'+v.pub,'현장 디자인':rec(v.sid).model||'','구분':p.label,'파일명':p.file,'촬영 일시':p.t?new Date(p.t).toLocaleString('ko-KR'):'','촬영자':p.by||'','위도':p.lat||'','경도':p.lng||'','드라이브 링크':p.url||'(이 기기에만 있음)'})));
+  allStops().forEach(s=>rec(s.sid).photos.forEach(p=>ph.push({'정류장명':s.name,'주소':s.addr,'현장 디자인':dn(rec(s.sid).design),'구분':p.label,'파일명':p.file,'촬영 일시':p.t?new Date(p.t).toLocaleString('ko-KR'):'','촬영자':p.by||'','위도':p.lat||'','경도':p.lng||'','드라이브 링크':p.url||'(이 기기에만 있음)'})));
+  const wb=XLSX.utils.book_new();
+  const add=(name,data,w)=>{const ws=XLSX.utils.json_to_sheet(data.length?data:[{'내용':'자료 없음'}]);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  add('정류장현황',rows,[5,12,22,18,14,10,8,10,24,8,7,7,30,8,18,11,11,8,9,30]);
+  add('디자인별요약',sum,[9,28,6,13,7,40,30]);
+  add('차량현황',vrows,[5,14,6,20,9,8,8,12,10,7,8,8,7,6,8,8,11,8,8,7,30,8,18,30]);
+  add('사진목록',ph,[12,22,10,10,40,18,8,11,11,45]);
+  const t=new Date(); XLSX.writeFile(wb,`옥천군_정류장사진조사_${t.getMonth()+1}${String(t.getDate()).padStart(2,'0')}_${String(t.getHours()).padStart(2,'0')}${String(t.getMinutes()).padStart(2,'0')}.xlsx`);
+}
+async function exportZip(){
+  if(!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const zip=new JSZip(); let n=0;
+  for(const s of allStops()){ const r=rec(s.sid); for(const p of r.photos){ const d=await IDB.get(p.pid); if(!d) continue; const dz=r.design==='S'?'표지판형':(r.design||'미정');
+    zip.folder(dz==='표지판형'||dz==='미정'?dz:dz+'디자인').file(p.file,d.split(',')[1],{base64:true}); n++; } }
+  for(const v of allVeh()){ for(const p of rec(v.sid).photos){ const d=await IDB.get(p.pid); if(!d) continue; zip.folder('차량').folder(v.plate).file(p.file,d.split(',')[1],{base64:true}); n++; } }
+  if(!n) return toast('이 기기에 저장된 사진이 없습니다');
+  const blob=await zip.generateAsync({type:'blob'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='옥천군_정류장사진.zip'; a.click();
+  toast(`사진 ${n}장을 묶었습니다`);
+}
+
+/* ================== 화면 전환 ================== */
+function go(v){
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  renderAll();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.getElementById('btnMe').onclick=()=>{ if(myPos&&M) M.pan(myPos.lat,myPos.lng,17); else toast('위치를 찾는 중입니다…'); };
+document.getElementById('btnFit').onclick=()=>M&&M.fit(allStops());
+document.getElementById('btnAdd').onclick=startAddStop;
+function renderAll(){
+  document.getElementById('userPill').textContent=cfg.user?'👤 '+cfg.user:'조사원 미설정';
+  drawMap(); renderMapCard();
+  if(document.getElementById('v-list').classList.contains('on')) renderList();
+  if(document.getElementById('v-prog').classList.contains('on')) renderProg();
+  if(document.getElementById('v-veh').classList.contains('on') && !(document.activeElement&&document.activeElement.classList.contains('search'))) renderVeh();
+  if(document.getElementById('v-set').classList.contains('on') && !document.activeElement.closest('#setBox')) renderSet();
+}
+window.addEventListener('online',flush);
+
+/* ================== 시작 ================== */
+(async function start(){
+  updatePill(); renderAll(); await initMap(); startGeo();
+  if(!cfg.user){ const u=prompt('조사원 이름을 입력하세요'); if(u){cfg.user=u.trim();LS.set('cfg',cfg);} }
+  renderAll();
+  if(cfg.serverUrl){ await pull(); flush(); setInterval(()=>{pull();flush()},30000); }
+})();
+</script>
+</body>
+</html>

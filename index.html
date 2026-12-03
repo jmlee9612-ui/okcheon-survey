@@ -623,6 +623,19 @@ async function delPhoto(pid){
 
 /* ================== 새 정류장 추가 ================== */
 function startAddStop(){
+  selSid=null; allSel=null;
+  const pane=document.getElementById('pane');
+  pane.innerHTML=`<div class="top"><div class="t">내 위치에 정류장 추가</div><button class="btn sm" onclick="closeSheet()">닫기</button></div><div class="wrap"><div class="card">📡 현재 위치를 확인하는 중입니다…</div></div>`;
+  document.getElementById('sheet').classList.add('on');
+  const done=pos=>{ if(pos) openNewStopForm(pos); else pane.innerHTML=`<div class="top"><div class="t">내 위치에 정류장 추가</div><button class="btn sm" onclick="closeSheet()">닫기</button></div>
+     <div class="wrap"><div class="warn">현재 위치를 받지 못했습니다. 휴대폰 위치(GPS)를 켜고, 브라우저의 위치 권한을 "허용"으로 바꾼 뒤 다시 눌러 주세요.</div>
+     <button class="btn" style="width:100%;margin-top:10px" onclick="startAddStop()">다시 시도</button>
+     <button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet();startPickOnMap()">지도에서 위치 찍기</button></div>`; };
+  if(!navigator.geolocation) return done(myPos);
+  navigator.geolocation.getCurrentPosition(p=>{ myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}; drawMap(); done(myPos); },
+    ()=>done(myPos), {enableHighAccuracy:true,timeout:12000,maximumAge:10000});
+}
+function startPickOnMap(){
   go('map'); selSid=null; pickMode=true;
   document.getElementById('cross').classList.add('on');
   if(myPos && M) M.pan(myPos.lat,myPos.lng,18);
@@ -642,24 +655,31 @@ function pickHere(useMe){
 let newPos=null;
 function openNewStopForm(pos){
   newPos=pos;
+  const near=ALL.map(a=>({a,d:dist(pos,a)})).filter(x=>x.d<=100).sort((x,y)=>x.d-y.d).slice(0,6);
+  const nearX=extraStops.filter(x=>!ALL.some(a=>a.id===x.sid)).map(x=>({x,d:dist(pos,x)})).filter(o=>o.d<=100);
   const pane=document.getElementById('pane');
-  pane.innerHTML=`<div class="top"><div class="t">새 정류장 추가</div><button class="btn sm" onclick="closeSheet()">취소</button></div>
+  pane.innerHTML=`<div class="top"><div class="t">내 위치에 정류장 추가</div><button class="btn sm" onclick="closeSheet()">닫기</button></div>
   <div class="wrap">
-    <div class="card note">위치: ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}${myPos?' · 내 위치에서 '+fmtD(dist(myPos,pos)):''}</div>
-    <label class="f">정류장 이름 (표지판에 적힌 이름) *</label><input type="text" id="nsName" placeholder="예: 삼양3리.오깔미">
-    <label class="f">주소 (모르면 비워 두세요)</label><input type="text" id="nsAddr" placeholder="예: 옥천읍 옥천로 1520">
-    <label class="f">정류장 ID (표지판·BIT에 있으면)</label><input type="text" id="nsId" placeholder="예: OCB276000123">
+    <div class="card note">📍 내 위치 ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}${pos.acc?` · 정확도 약 ${Math.round(pos.acc)}m`:''}
+      <div style="margin-top:6px"><button class="btn sm" onclick="startAddStop()">위치 다시 잡기</button> <button class="btn sm" onclick="closeSheet();startPickOnMap()">지도에서 조정</button></div></div>
+    ${near.length||nearX.length?`<h2>근처 정류장 (100m 이내) — 이 중 하나면 눌러서 바로 조사</h2>
+      ${near.map(({a,d})=>{const t=isTarget(a.id);return `<div class="card li"><div class="body"><div class="nm">${esc(a.name)} <span class="tag">${a.type}</span>${t?'<span class="tag conf">조사대상</span>':''}</div><div class="ad">${esc(a.addr||a.region)} · ${Math.round(d)}m</div></div>
+        <button class="btn sm pri" onclick="${t?`openStop('${a.id}')`:`addAsTarget('${a.id}')`}">${t?'조사 입력':'이 정류장 조사'}</button></div>`}).join('')}
+      ${nearX.map(({x,d})=>`<div class="card li"><div class="body"><div class="nm">${esc(x.name)} <span class="tag cand">현장 추가</span></div><div class="ad">${esc(x.addr)} · ${Math.round(d)}m</div></div><button class="btn sm pri" onclick="openStop('${x.sid}')">조사 입력</button></div>`).join('')}
+      <h2>목록에 없으면 새로 추가</h2>`:`<div class="note" style="margin:6px 0 2px">100m 안에 BIS 자료 정류장이 없습니다. 새로 추가하세요.</div>`}
+    <label class="f">정류장 이름 (표지판에 적힌 이름) *</label><input type="text" id="nsName" autocomplete="off" placeholder="예: 삼양3리">
+    <label class="f">주소 (모르면 비워 두세요)</label><input type="text" id="nsAddr" autocomplete="off" placeholder="예: 옥천읍 옥천로 1520">
+    <label class="f">정류장 ID (표지판·BIT에 있으면)</label><input type="text" id="nsId" autocomplete="off" placeholder="예: OCB276000123">
     <label class="f">유형</label>
-    <div class="seg" id="nsType">${['유개형','표지판형','BIT 있음','모름'].map((v,i)=>`<button data-v="${v}" class="${i===0?'on':''}">${v}</button>`).join('')}</div>
-    <label class="f">추가 이유·메모</label><textarea id="nsMemo" placeholder="예: 목록에 없는 새 디자인 쉘터"></textarea>
-    <button class="btn ok" style="width:100%;margin-top:14px" onclick="saveNewStop()">추가하고 조사 시작</button>
+    <div class="seg" id="nsType">${['유개형','표지판형','BIT 있음','모름'].map((v,i)=>`<button type="button" data-v="${v}" class="${i===0?'on':''}">${v}</button>`).join('')}</div>
+    <label class="f">메모</label><textarea id="nsMemo" placeholder="예: 목록에 없는 새 디자인 쉘터"></textarea>
+    <button class="btn ok" style="width:100%;margin-top:14px" onclick="saveNewStop()">이 위치로 추가하고 조사 시작</button>
   </div>`;
   pane.querySelectorAll('#nsType button').forEach(b=>b.onclick=()=>{pane.querySelectorAll('#nsType button').forEach(x=>x.classList.toggle('on',x===b))});
   document.getElementById('sheet').classList.add('on');
-  setTimeout(()=>document.getElementById('nsName').focus(),200);
 }
 function saveNewStop(){
-  const name=document.getElementById('nsName').value.trim(); if(!name) return toast('정류장 이름을 입력해 주세요');
+  let name=document.getElementById('nsName').value.trim(); if(!name){ name='이름미상 정류장 '+(extraStops.length+1); toast('이름이 없어 "'+name+'"으로 저장합니다'); }
   const addr=document.getElementById('nsAddr').value.trim()||'옥천읍 (주소 미확인)';
   const bid=document.getElementById('nsId').value.trim();
   const type=document.querySelector('#nsType button.on').dataset.v;
